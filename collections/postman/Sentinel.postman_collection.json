@@ -1,0 +1,468 @@
+{
+  "info": {
+    "name": "Sentinel Shipment API",
+    "description": "Run all requests in order against the local API. Request 01 creates fresh demo IDs on every run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:18080"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Start demo shipment",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"runId\", \"demo-\" + Date.now() + \"-\" + Math.random().toString(36).slice(2, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"outcome is APPLIED\", function () {",
+              "  pm.expect(body.outcome).to.equal(\"APPLIED\");",
+              "});",
+              "",
+              "pm.test(\"currentStatus is IN_TRANSIT\", function () {",
+              "  pm.expect(body.currentStatus).to.equal(\"IN_TRANSIT\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/shipment-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{runId}}-z\",\n  \"partner\": \"dhl\",\n  \"shipmentId\": \"{{runId}}-shipment\",\n  \"status\": \"IN_TRANSIT\",\n  \"occurredAt\": \"2026-03-10T12:00:00Z\",\n  \"receivedAt\": \"2026-03-10T12:00:05.000000001Z\",\n  \"location\": \"Cape Town\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "02 Resolve conflict by received time",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"outcome is APPLIED\", function () {",
+              "  pm.expect(body.outcome).to.equal(\"APPLIED\");",
+              "});",
+              "",
+              "pm.test(\"currentStatus is OUT_FOR_DELIVERY\", function () {",
+              "  pm.expect(body.currentStatus).to.equal(\"OUT_FOR_DELIVERY\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/shipment-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{runId}}-9\",\n  \"partner\": \"dhl\",\n  \"shipmentId\": \"{{runId}}-shipment\",\n  \"status\": \"OUT_FOR_DELIVERY\",\n  \"occurredAt\": \"2026-03-10T12:00:00.000Z\",\n  \"receivedAt\": \"2026-03-10T12:00:05.000000009Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "03 Resolve tie by event ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"outcome is STALE\", function () {",
+              "  pm.expect(body.outcome).to.equal(\"STALE\");",
+              "});",
+              "",
+              "pm.test(\"currentStatus is OUT_FOR_DELIVERY\", function () {",
+              "  pm.expect(body.currentStatus).to.equal(\"OUT_FOR_DELIVERY\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/shipment-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{runId}}-10\",\n  \"partner\": \"dhl\",\n  \"shipmentId\": \"{{runId}}-shipment\",\n  \"status\": \"DELIVERY_EXCEPTION\",\n  \"occurredAt\": \"2026-03-10T12:00:00.000Z\",\n  \"receivedAt\": \"2026-03-10T12:00:05.000000009Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 Store a late event",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"outcome is STALE\", function () {",
+              "  pm.expect(body.outcome).to.equal(\"STALE\");",
+              "});",
+              "",
+              "pm.test(\"currentStatus is OUT_FOR_DELIVERY\", function () {",
+              "  pm.expect(body.currentStatus).to.equal(\"OUT_FOR_DELIVERY\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/shipment-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{runId}}-old\",\n  \"partner\": \"dhl\",\n  \"shipmentId\": \"{{runId}}-shipment\",\n  \"status\": \"DELIVERED\",\n  \"occurredAt\": \"2026-03-10T11:00:00Z\",\n  \"receivedAt\": \"2026-03-10T13:00:00Z\",\n  \"location\": \"Cape Town\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "05 Retry an identical event",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"outcome is DUPLICATE\", function () {",
+              "  pm.expect(body.outcome).to.equal(\"DUPLICATE\");",
+              "});",
+              "",
+              "pm.test(\"currentStatus is OUT_FOR_DELIVERY\", function () {",
+              "  pm.expect(body.currentStatus).to.equal(\"OUT_FOR_DELIVERY\");",
+              "});",
+              "",
+              "pm.test(\"payloadMismatch is false\", function () {",
+              "  pm.expect(body.payloadMismatch).to.equal(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/shipment-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{runId}}-9\",\n  \"partner\": \"dhl\",\n  \"shipmentId\": \"{{runId}}-shipment\",\n  \"status\": \"OUT_FOR_DELIVERY\",\n  \"occurredAt\": \"2026-03-10T12:00:00.000Z\",\n  \"receivedAt\": \"2026-03-10T12:00:05.000000009Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "06 Retry with a different shipment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"outcome is DUPLICATE\", function () {",
+              "  pm.expect(body.outcome).to.equal(\"DUPLICATE\");",
+              "});",
+              "",
+              "pm.test(\"currentStatus is OUT_FOR_DELIVERY\", function () {",
+              "  pm.expect(body.currentStatus).to.equal(\"OUT_FOR_DELIVERY\");",
+              "});",
+              "",
+              "pm.test(\"payloadMismatch is true\", function () {",
+              "  pm.expect(body.payloadMismatch).to.equal(true);",
+              "});",
+              "",
+              "pm.test(\"The response describes the original shipment\", function () {",
+              "  pm.expect(body.shipmentId).to.equal(pm.collectionVariables.get(\"runId\") + \"-shipment\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/shipment-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{runId}}-9\",\n  \"partner\": \"dhl\",\n  \"shipmentId\": \"{{runId}}-wrong-shipment\",\n  \"status\": \"DELIVERED\",\n  \"occurredAt\": \"2026-03-10T12:00:00.000Z\",\n  \"receivedAt\": \"2026-03-10T12:00:05.000000009Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "07 Reject an invalid retry",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"outcome is INVALID\", function () {",
+              "  pm.expect(body.outcome).to.equal(\"INVALID\");",
+              "});",
+              "",
+              "pm.test(\"The response echoes the event ID and explains the invalid field\", function () {",
+              "  pm.expect(body.eventId).to.equal(pm.collectionVariables.get(\"runId\") + \"-9\");",
+              "  pm.expect(body.reason).to.include(\"shipmentId\");",
+              "  pm.expect(body).not.to.have.property(\"currentStatus\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/shipment-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"{{runId}}-9\",\n  \"partner\": \"dhl\",\n  \"status\": \"OUT_FOR_DELIVERY\",\n  \"occurredAt\": \"2026-03-10T12:00:00.000Z\",\n  \"receivedAt\": \"2026-03-10T12:00:05.000000009Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "08 Get current shipment state",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"The ruling event and stored event count match the demo\", function () {",
+              "  const id = pm.collectionVariables.get(\"runId\");",
+              "  pm.expect(body).to.deep.equal({",
+              "    shipmentId: id + \"-shipment\",",
+              "    currentStatus: \"OUT_FOR_DELIVERY\",",
+              "    statusOccurredAt: \"2026-03-10T12:00:00.000Z\",",
+              "    rulingEventId: id + \"-9\",",
+              "    eventsStored: 4",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/shipments/{{runId}}-shipment"
+      }
+    },
+    {
+      "name": "09 Get ordered event history",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const body = pm.response.json();",
+              "",
+              "pm.test(\"History includes stale events and ends with the ruling event\", function () {",
+              "  const id = pm.collectionVariables.get(\"runId\");",
+              "  pm.expect(body.map(event => event.eventId)).to.deep.equal(",
+              "    [\"-old\", \"-z\", \"-10\", \"-9\"].map(suffix => id + suffix)",
+              "  );",
+              "  pm.expect(body[1].location).to.equal(\"Cape Town\");",
+              "  pm.expect(body[3].occurredAt).to.equal(\"2026-03-10T12:00:00.000Z\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/shipments/{{runId}}-shipment/events"
+      }
+    },
+    {
+      "name": "10 Get an unknown shipment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () {",
+              "  pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/shipments/{{runId}}-wrong-shipment"
+      }
+    },
+    {
+      "name": "11 Get history of an unknown shipment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () {",
+              "  pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/shipments/{{runId}}-wrong-shipment/events"
+      }
+    }
+  ]
+}

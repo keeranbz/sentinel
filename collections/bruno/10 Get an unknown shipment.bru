@@ -1,0 +1,15 @@
+meta {
+  name: Get an unknown shipment
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/shipments/{{runId}}-wrong-shipment
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}

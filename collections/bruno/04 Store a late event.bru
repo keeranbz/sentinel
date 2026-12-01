@@ -1,0 +1,29 @@
+meta {
+  name: Store a late event
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/shipment-events
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "eventId": "{{runId}}-old",
+    "partner": "dhl",
+    "shipmentId": "{{runId}}-shipment",
+    "status": "DELIVERED",
+    "occurredAt": "2026-03-10T11:00:00Z",
+    "receivedAt": "2026-03-10T13:00:00Z",
+    "location": "Cape Town"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.outcome: eq STALE
+  res.body.currentStatus: eq OUT_FOR_DELIVERY
+}

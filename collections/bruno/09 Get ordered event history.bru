@@ -1,0 +1,26 @@
+meta {
+  name: Get ordered event history
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/shipments/{{runId}}-shipment/events
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("History includes stale events and ends with the ruling event", function () {
+    const id = bru.getVar("runId");
+    expect(res.body.map(event => event.eventId)).to.deep.equal(
+      ["-old", "-z", "-10", "-9"].map(suffix => id + suffix)
+    );
+    expect(res.body[1].location).to.equal("Cape Town");
+    expect(res.body[3].occurredAt).to.equal("2026-03-10T12:00:00.000Z");
+  });
+}

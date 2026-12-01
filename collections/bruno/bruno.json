@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Sentinel Shipment API",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Retry with a different shipment
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/shipment-events
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "eventId": "{{runId}}-9",
+    "partner": "dhl",
+    "shipmentId": "{{runId}}-wrong-shipment",
+    "status": "DELIVERED",
+    "occurredAt": "2026-03-10T12:00:00.000Z",
+    "receivedAt": "2026-03-10T12:00:05.000000009Z"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.outcome: eq DUPLICATE
+  res.body.currentStatus: eq OUT_FOR_DELIVERY
+  res.body.payloadMismatch: eq true
+}
+
+tests {
+  test("The response describes the original shipment", function () {
+    expect(res.body.shipmentId).to.equal(bru.getVar("runId") + "-shipment");
+  });
+}

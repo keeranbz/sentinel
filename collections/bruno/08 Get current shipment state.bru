@@ -1,0 +1,28 @@
+meta {
+  name: Get current shipment state
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/shipments/{{runId}}-shipment
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("The ruling event and stored event count match the demo", function () {
+    const id = bru.getVar("runId");
+    expect(res.body).to.deep.equal({
+      shipmentId: id + "-shipment",
+      currentStatus: "OUT_FOR_DELIVERY",
+      statusOccurredAt: "2026-03-10T12:00:00.000Z",
+      rulingEventId: id + "-9",
+      eventsStored: 4
+    });
+  });
+}
