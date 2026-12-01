@@ -6,16 +6,14 @@ Sentinel saves courier updates so support teams and tracking tools can see a shi
 
 You need **JDK 21** and an internet connection for the first build. The terminal command downloads Maven if needed. Sentinel creates its own database under `data/`.
 
-In IntelliJ, open [pom.xml](pom.xml) as a Maven project, select JDK 21, and run `SentinelApplication`. Set the working directory to the project folder.
-
-To start from a terminal, run the command for your system from the project folder.
+From the project folder, run the command for your system.
 
 | System | Command |
 | --- | --- |
 | macOS or Linux | `./mvnw spring-boot:run` |
 | Windows PowerShell | `.\mvnw.cmd spring-boot:run` |
 
-Sentinel runs at [http://localhost:18080](http://localhost:18080). Request logs appear in the IntelliJ Run window or the terminal running the app.
+Sentinel runs at [http://localhost:18080](http://localhost:18080). Request logs appear in the terminal running the app.
 
 ## Try the API
 
@@ -42,13 +40,13 @@ The simulator prints a summary every 10 seconds. Use `--help` to see all options
 
 ### Keep sample shipments separate
 
-Sample shipments stay in the database. For a long run, start a separate IntelliJ run configuration with these **Program arguments**.
+Sample shipments stay in the database. For a long run, start a separate copy of Sentinel from the project folder.
 
-```text
---server.port=18081 --spring.datasource.url=jdbc:h2:file:./data/simulator;DB_CLOSE_ON_EXIT=FALSE
+```sh
+./mvnw spring-boot:run "-Dspring-boot.run.arguments=--server.port=18081 --spring.datasource.url=jdbc:h2:file:./data/simulator;DB_CLOSE_ON_EXIT=FALSE"
 ```
 
-Point the simulator at that copy for a ten-minute run.
+In PowerShell, replace `./mvnw` with `.\mvnw.cmd`. In a second terminal, point the simulator at that copy for a ten-minute run.
 
 ```sh
 python3 scripts/simulate_traffic.py --url http://localhost:18081 --duration 600
